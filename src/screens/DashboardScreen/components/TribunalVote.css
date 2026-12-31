@@ -1,0 +1,122 @@
+/* Tribunal plein écran : sous les modales d'interaction (z-index 1000+). */
+.tribunal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: rgba(5, 6, 9, 0.8);
+  animation: uiFadeIn 160ms ease-out;
+}
+.tribunal {
+  width: min(1040px, 100%);
+  height: min(780px, 100%);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 18px;
+}
+.tribunal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tribunal-header h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; color: var(--color-rust); }
+
+.tribunal-body { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 16px; min-height: 0; }
+
+/* Votants */
+.tribunal-voters { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; padding: 3px; overscroll-behavior: contain; }
+.tribunal-voter {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(90, 55, 20, 0.3);
+  background: rgba(255, 250, 238, 0.7);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  text-align: left;
+}
+button.tribunal-voter { cursor: pointer; }
+.tribunal-voter.plush { min-height: 44px; background: transparent; border-style: dashed; padding: 0 12px; }
+.tribunal-voter.active { background: #22324a; color: #f3e8d2; border-color: #22324a; box-shadow: 0 0 0 3px rgba(34, 50, 74, 0.3); }
+.tribunal-voter__name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tribunal-voter__choice { flex: 1 1 0; min-width: 0; text-align: right; font-size: 0.88rem; opacity: 0.65; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tribunal-voter__choice.done { opacity: 1; font-style: normal; font-weight: 600; }
+.tribunal-audit { width: 44px; height: 44px; flex-shrink: 0; margin-right: -10px; border: none; background: none; font-size: 1.1rem; cursor: pointer; }
+
+/* Bulletin : un gros bouton par joueur */
+.tribunal-ballot { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.tribunal-prompt { font-family: var(--font-headline); font-size: 1.3rem; text-align: center; }
+.tribunal-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: minmax(54px, 76px);
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 3px;
+  overscroll-behavior: contain;
+}
+.tribunal-target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(90, 55, 20, 0.4);
+  background: rgba(255, 250, 238, 0.85);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tribunal-target:active:not(:disabled) { transform: scale(0.97); background: #fff; }
+.tribunal-target:disabled { opacity: 0.45; cursor: default; }
+.tribunal-target.on { background: var(--color-rust); color: #fff6e6; border-color: var(--color-rust); }
+.tribunal-target.abstain { background: transparent; border-style: dashed; }
+.tribunal-target.abstain.on { background: var(--color-ink); }
+.tribunal-target__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tribunal-target__count {
+  flex-shrink: 0;
+  min-width: 28px;
+  height: 28px;
+  line-height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-parchment);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Verdict : toujours visible */
+.tribunal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  min-height: 60px;
+  max-height: 34vh;
+  overflow-y: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(90, 55, 20, 0.35);
+}
+.tribunal-footer p { font-size: 1rem; }
+.tribunal-footer.complete p { font-size: 1.1rem; font-weight: 600; }
+
+/* Écran étroit (portrait) : les votants passent au-dessus du bulletin */
+@media (max-width: 700px) {
+  .tribunal { padding: 12px; }
+  .tribunal-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+  .tribunal-header h2 { font-size: 1.15rem; }
+  .tribunal-targets { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+}

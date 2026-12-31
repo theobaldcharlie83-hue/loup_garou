@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeVoteTally } from './voteTally'
+import { computeVoteTally, getVoteStatus, nextVoterId } from './voteTally'
 
 describe('computeVoteTally (T2.1)', () => {
   it('compte une voix par votant normal', () => {
@@ -51,5 +51,44 @@ describe('computeVoteTally (T2.1)', () => {
     const { victims, max } = computeVoteTally({ a: 'x', b: 'y' }, {})
     expect(max).toBe(1)
     expect(victims.sort()).toEqual(['x', 'y'])
+  })
+})
+
+describe('getVoteStatus — suivi des votes au Tribunal', () => {
+  const alive = [{ id: 'h-0' }, { id: 'h-1' }, { id: 'p-0' }]
+
+  it('distingue « pas encore voté » d’une abstention explicite', () => {
+    const { validVotes, missingIds, isComplete } = getVoteStatus({ 'h-0': '' }, alive)
+    expect(validVotes).toEqual({ 'h-0': '' })
+    expect(missingIds).toEqual(['h-1', 'p-0'])
+    expect(isComplete).toBe(false)
+  })
+
+  it('est complet quand chacun a voté ou s’est abstenu', () => {
+    expect(getVoteStatus({ 'h-0': 'p-0', 'h-1': '', 'p-0': 'h-0' }, alive).isComplete).toBe(true)
+  })
+
+  it('ignore le vote d’un joueur mort pendant le Tribunal (ne bloque plus le dépouillement)', () => {
+    const status = getVoteStatus({ 'h-0': 'p-0', 'h-1': '', 'p-0': 'h-0', mort: 'h-0' }, alive)
+    expect(status.validVotes).not.toHaveProperty('mort')
+    expect(status.isComplete).toBe(true)
+  })
+
+  it('redemande son vote à qui visait un joueur mort depuis', () => {
+    expect(getVoteStatus({ 'h-0': 'mort', 'h-1': '', 'p-0': '' }, alive).missingIds).toEqual(['h-0'])
+  })
+})
+
+describe('nextVoterId — passage automatique au votant suivant', () => {
+  const ids = ['a', 'b', 'c']
+  it('avance au prochain qui n’a pas voté', () => expect(nextVoterId(ids, ['b', 'c'], 'a')).toBe('b'))
+  it('reboucle au début de la liste', () => expect(nextVoterId(ids, ['a'], 'c')).toBe('a'))
+  it('renvoie null quand tous ont voté', () => expect(nextVoterId(ids, [], 'c')).toBeNull())
+  it('commence au premier manquant sans votant courant', () => expect(nextVoterId(ids, ['b'], null)).toBe('b'))
+})
+
+describe('Corbeau et cible morte', () => {
+  it('n’attribue pas les 2 voix du Corbeau à un joueur déjà mort', () => {
+    expect(computeVoteTally({ a: '' }, { corbeauTargetId: 'mort', aliveIds: ['a'] }).max).toBe(0)
   })
 })

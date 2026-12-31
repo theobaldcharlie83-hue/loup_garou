@@ -25,6 +25,9 @@ import { useFocusTrap } from '../../hooks/useFocusTrap'
 import './DashboardScreen.css'
 import './DashboardTheme.css'
 
+/* En dessous, les deux panneaux latéraux ouverts ne laissent plus assez de place au cercle */
+const NARROW_SCREEN_PX = 1000
+
 export default function DashboardScreen() {
   const navigate  = useNavigate()
   const {
@@ -155,11 +158,12 @@ export default function DashboardScreen() {
 
   /* ── Repli automatique des sidebars la nuit ────────────────────
      La nuit, le MJ n'a besoin que de l'étape en cours et du cercle ;
-     on replie le Grimoire et la Chronique pour dégager l'écran. Le MJ
+     on replie le Grimoire et la Chronique pour dégager l'écran. De même sur
+     un écran étroit, où ils écrasaient le cercle des joueurs. Le MJ
      peut les rouvrir manuellement sans que cet effet ne les referme
      (il ne se redéclenche qu'au changement de phase, pas au toggle). */
   useEffect(() => {
-    const collapsed = phase === 'night'
+    const collapsed = phase === 'night' || window.innerWidth < NARROW_SCREEN_PX
     setLeftCollapsed(collapsed)
     setRightCollapsed(collapsed)
   }, [phase]);
@@ -250,6 +254,9 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (chasseurPendingId) {
       const hunter = players.find(p => p.id === chasseurPendingId);
+      const interactionId = useGameStore.getState().pendingInteractions[0]?.id;
+      // Ignore une minuterie dont l'interaction n'est plus en attente (ex. action annulée).
+      const isStillPending = () => useGameStore.getState().pendingInteractions[0]?.id === interactionId;
       if (hunter && hunter.isPlush && !isProcessingAction) {
         setIsProcessingAction(true);
         const later = (fn, ms) => hunterTimersRef.current.push(setTimeout(fn, ms));
@@ -263,12 +270,13 @@ export default function DashboardScreen() {
             setHighlightedIds([rid]); // Highlight manuel ici
             later(() => {
                 setHighlightedIds([]);
+                if (!isStillPending()) { setIsProcessingAction(false); return; }
                 useGameStore.getState().pushToJournal(`🏹 Le Chasseur IA (${hunter.name}) a tiré sur ${rnd.name} !`, 'death');
                 useGameStore.getState().resolveHunterShot(rid);
                 setIsProcessingAction(false);
             }, 2000);
           } else {
-            useGameStore.getState().resolveHunterShot(null);
+            if (isStillPending()) useGameStore.getState().resolveHunterShot(null);
             setIsProcessingAction(false);
           }
         }, 1500);
@@ -909,11 +917,6 @@ export default function DashboardScreen() {
                 <p style={{marginBottom: 20, color: 'var(--color-accent-ai)', fontWeight: 'bold'}}>
                   ✦ <strong>{players.find(p => p.id === selectedId)?.name}</strong> sélectionné(e) —
                   touchez un autre joueur pour intervertir leurs places.
-                  <button
-                    onClick={() => setSelectedId(null)}
-                    style={{ marginLeft: 10, background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: '0.85rem' }}
-                    aria-label="Annuler la sélection"
-                  >✖ Annuler</button>
                 </p>
               ) : (
                 <p style={{marginBottom: 20}}>
@@ -944,12 +947,12 @@ export default function DashboardScreen() {
             isAiVotingLoading={isAiVotingLoading}
             handlePlushiesVote={handlePlushiesVote}
             setQaModalPlushId={setQaModalPlushId}
-            setHighlightedIds={setHighlightedIds}
             handlePhaseToggle={handlePhaseToggle}
           />
 
           {/* Panel actions joueur sélectionné */}
           <PlayerActionPanel
+            key={selectedId ?? 'none'}
             selectedPlayer={selectedPlayer}
             currentNightStepId={currentNightStepId}
             nightSelection={nightSelection}
@@ -965,6 +968,7 @@ export default function DashboardScreen() {
           <HunterModal
             chasseurPendingId={chasseurPendingId}
             alive={alive}
+            hunter={players.find(p => p.id === chasseurPendingId)}
           />
 
           {/* MODALE QA AUDIT DES PELUCHES */}
@@ -1029,6 +1033,7 @@ export default function DashboardScreen() {
         wildChildModelId={wildChildModelId}
         chienLoupSide={chienLoupSide}
         onReset={handleReset}
+        onUndo={pastStates?.length > 0 ? undoAction : null}
       />
       {/* Modal Succession Capitaine */}
       <SuccessionModal

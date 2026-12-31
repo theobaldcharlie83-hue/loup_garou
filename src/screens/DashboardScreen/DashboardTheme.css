@@ -33,7 +33,13 @@
 .dashboard-content.left-collapsed                 { grid-template-columns: 36px 1fr 280px; }
 .dashboard-content.right-collapsed                { grid-template-columns: 280px 1fr 36px; }
 .dashboard-content.left-collapsed.right-collapsed { grid-template-columns: 36px 1fr 36px; }
-.sidebar-toggle { width: 32px; height: 88px; font-size: 1.4rem; }
+/* En haut de colonne : au milieu, elles recouvraient les crayons de renommage.
+   Repliée, toute la bande est touchable. */
+.sidebar-toggle { top: 8px; transform: none; width: 44px; height: 44px; font-size: 1.4rem; }
+.sidebar-toggle::after { content: none; }
+.dashboard-sidebar.left .sidebar-section:first-child { padding-right: 56px; }
+.sidebar-section p { margin-bottom: 8px; line-height: 1.4; }
+.dashboard-sidebar.collapsed .sidebar-toggle { top: 0; width: 100%; height: 100%; border: none; border-radius: 0; background: transparent; }
 .sidebar-section-title { color: var(--color-parchment); opacity: 0.75; }
 
 /* ── Liste Joueurs & Rôles ── */
@@ -259,11 +265,20 @@
   white-space: normal;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: min(94%, 900px);
+  /* Au centre du cercle : en bas, le panneau masquait les joueurs du bas,
+     impossibles à toucher (échange de places, désignation la nuit...). */
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  animation: stepIn 0.2s ease-out;
+  width: max-content;
+  max-width: min(56%, 440px);
+  max-height: 80%;
+  overflow-y: auto;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  padding: var(--space-4);
 }
+.pap-hint { width: 100%; text-align: center; color: var(--color-accent-ai); font-weight: 600; font-size: 0.92rem; }
 .pap-token { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(240, 217, 168, 0.4); }
 .pap-name { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; color: var(--color-parchment); }
 .pap-btns { flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
@@ -369,6 +384,7 @@
   text-align: left;
 }
 .witch-target.on { background: var(--color-rust); color: #fff6e6; border-color: var(--color-rust); box-shadow: 0 0 0 3px rgba(168, 50, 36, 0.25); }
+.hunter-targets { max-height: 52vh; }
 .witch-target__token { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
 .witch-target__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -412,7 +428,8 @@
 .victory-survivors li { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.55); color: var(--color-ink); padding: 4px 12px 4px 4px; }
 .victory-survivors strong { color: var(--color-ink); }
 .victory-survivor-token { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
-.victory-cta { margin-top: 24px; min-width: 220px; }
+.victory-cta { margin-top: 24px; min-width: 220px; flex-shrink: 0; }
+.victory-undo { margin-top: 10px; min-height: 44px; font-size: 0.9rem; flex-shrink: 0; }
 
 /* ── Transition jour / nuit ── */
 .phase-transition-overlay.active { cursor: pointer; }
@@ -467,6 +484,7 @@
   .sidebar-inner { min-width: 210px; }
   .header-disabled-hint { display: none; }
   .header-title { font-size: 1.1rem; }
+  .guidance-banner { font-size: 0.85rem; line-height: 1.25; padding: 6px 14px; max-width: 94%; }
   .av-name { font-size: 0.8rem; }
   .av-role { font-size: 0.66rem; }
 }
@@ -479,9 +497,12 @@
 /* ── Outils de la Chronique ── */
 .journal-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .journal-tools { display: flex; gap: 6px; }
+/* La poignée occupe le coin haut gauche de la Chronique */
+.journal-header { flex-wrap: wrap; padding-left: 56px; min-height: 60px; }
+.journal-tools { margin-left: auto; }
 .journal-tool {
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 10px;
   border-radius: 999px;
   border: 1px solid var(--color-outline-variant);
@@ -494,15 +515,14 @@
 }
 .journal-tool.on { background: rgba(240, 217, 168, 0.15); border-color: rgba(240, 217, 168, 0.5); opacity: 1; }
 
-/* ── Tribunal : sélecteurs de vote (16px : pas de zoom iOS) ── */
-.vote-select {
-  font-family: var(--font-body);
-  font-size: 16px;
-  min-height: 44px;
-  width: 170px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(240, 217, 168, 0.3);
-  background: var(--color-input-bg);
-  color: var(--color-on-surface);
+/* ── Tablette en portrait : l'en-tête débordait (« Reconfigurer » coupé) ── */
+@media (max-width: 900px) {
+  .header-title { display: none; }
+  .dashboard-header { gap: var(--space-2); padding-left: var(--space-3); padding-right: var(--space-3); }
+  .header-btn { padding-left: 10px; padding-right: 10px; }
 }
+
+/* Listes de cibles : 2 colonnes dès que possible, moins de défilement */
+.succession-modal { max-width: 640px; padding: 24px; }
+.succession-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); max-height: 56vh; padding: 2px; }
+.succession-item.random { margin-top: 0; }

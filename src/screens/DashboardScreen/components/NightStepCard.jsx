@@ -54,7 +54,7 @@ export default function NightStepCard({
   const {
     players, nightActions, charmedIds, wildChildModelId, foxPowerLost,
     infectUsed, captainId, lovers,
-    commitWildChildModel, commitFoxAction, commitGrandMechantVictim,
+    chienLoupSide, commitWildChildModel, commitFoxAction, commitGrandMechantVictim,
     commitWhiteWolfVictim, commitInfection,
   } = useGameStore()
 
@@ -153,15 +153,17 @@ export default function NightStepCard({
           {/* ── Renard : Affichage résultat Flair ── */}
           {currentStepInfo.id === 'renard' && (
             <div className="step-info step-info--fox">
-              {foxPowerLost ? (
-                <p className="step-info__danger">❌ Pouvoir perdu (Flair épuisé par une erreur passée).</p>
-              ) : nightSelection.length === 3 ? (
+              {/* Le résultat de cette nuit d'abord : un flair négatif fait perdre le
+                  pouvoir aussitôt, et ce message masquait la réponse à donner. */}
+              {nightSelection.length === 3 ? (
                 <>
                   <p>🔍 Groupe analysé : <strong>{nightSelection.map(id => players.find(p => p.id === id)?.name).join(', ')}</strong></p>
                   <p className={`step-info__verdict ${nightActions.foxHasWolf ? 'is-wolf' : 'is-clear'}`}>
                     {nightActions.foxHasWolf ? '🐺 OUI (Signe affirmatif)' : '✅ NON (Signe négatif)'}
                   </p>
                 </>
+              ) : foxPowerLost ? (
+                <p className="step-info__danger">❌ Pouvoir perdu (Flair épuisé par une erreur passée).</p>
               ) : (
                 <p className="step-info__muted">Sélectionnez un joueur pour analyser son groupe de 3 (lui + ses 2 voisins vivants).</p>
               )}
@@ -344,18 +346,21 @@ export default function NightStepCard({
               (currentStepInfo.id === 'voyante' && !nightActions.seerSeen) ||
               (currentStepInfo.id === 'cupidon' && nightSelection.length < 2) ||
               (currentStepInfo.id === 'enfant-sauvage' && !wildChildModelId) ||
+              (currentStepInfo.id === 'chien-loup' && !chienLoupSide) ||
+              (currentStepInfo.id === 'corbeau' && nightSelection.length !== 1) ||
               (currentStepInfo.id === 'joueur-flute' && nightSelection.length < Math.min(2, alive.filter(p => p.roleId !== 'joueur-flute' && !charmedIds.includes(p.id)).length))
             }
           >
             {currentStepInfo.id === 'cupidon' && nightSelection.length === 2 ? '❤️ Valider le couple'
               : currentStepInfo.id === 'joueur-flute' ? '🎶 Charmer les joueurs'
               : currentStepInfo.id === 'enfant-sauvage' ? '🌿 Valider le Modèle'
-              : currentStepInfo.id === 'corbeau' && nightSelection.length === 1 ? '🐦 Confirmer la désignation'
+              : currentStepInfo.id === 'corbeau' ? (nightSelection.length === 1 ? '🐦 Confirmer la désignation' : '🐦 Désignez un joueur')
+              : currentStepInfo.id === 'chien-loup' && !chienLoupSide ? '🐕 Touchez le Chien-Loup pour choisir'
               : currentStepInfo.id === 'amoureux' ? '💞 Les amoureux se sont vus'
               : currentStepInfo.id === 'soeurs' ? '👯 Les Sœurs se sont reconnues'
               : currentStepInfo.id === 'montreur-ours' ? '🐻 Position mémorisée'
               : currentStepInfo.id === 'joueurs-charmes' ? '🎶 Reconnaissance terminée'
-              : currentStepInfo.id === 'renard' ? (nightSelection.length === 3 ? '🦊 Valider le flair' : '🦊 Ne pas utiliser son flair')
+              : currentStepInfo.id === 'renard' ? (nightSelection.length === 3 ? '🦊 Valider le flair' : foxPowerLost ? 'Passer à la suite' : '🦊 Ne pas utiliser son flair')
               : currentStepInfo.id === 'loup-blanc' ? (nightActions.whiteWolfVictim ? '🤍 Confirmer l’élimination' : '🤍 Ne pas trahir la meute')
               : 'Passer à la suite'}
           </button>

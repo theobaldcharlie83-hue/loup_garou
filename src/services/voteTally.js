@@ -9,14 +9,15 @@
  *    bris d'égalité automatique), pour ne pas cumuler deux fois son influence.
  *
  * @param {Record<string,string>} dayVotes  { [voterId]: targetId | '' }
- * @param {{captainId?: string|null, corbeauTargetId?: string|null}} opts
+ * @param {{captainId?: string|null, corbeauTargetId?: string|null, aliveIds?: string[]|null}} opts
+ *        aliveIds : si fourni, la pénalité du Corbeau est ignorée quand sa cible est déjà morte.
  * @returns {{ tally: Record<string,number>, max: number, victims: string[] }}
  */
-export function computeVoteTally(dayVotes, { captainId = null, corbeauTargetId = null } = {}) {
+export function computeVoteTally(dayVotes, { captainId = null, corbeauTargetId = null, aliveIds = null } = {}) {
   const tally = {}
 
   // Voix de pénalité du Corbeau
-  if (corbeauTargetId) {
+  if (corbeauTargetId && (!aliveIds || aliveIds.includes(corbeauTargetId))) {
     tally[corbeauTargetId] = (tally[corbeauTargetId] || 0) + 2
   }
 
@@ -38,4 +39,30 @@ export function computeVoteTally(dayVotes, { captainId = null, corbeauTargetId =
   })
 
   return { tally, max, victims }
+}
+
+/**
+ * État d'avancement du vote. Une clé absente = pas encore voté ; une valeur
+ * vide ('') = abstention explicite. Les votes de joueurs morts entre-temps sont
+ * écartés, et un vote visant un mort est à refaire : sans cela, le nombre de
+ * votes ne correspondait plus au nombre de vivants et le Tribunal restait bloqué.
+ *
+ * @param {Record<string,string>} dayVotes
+ * @param {{id: string}[]} alivePlayers
+ */
+export function getVoteStatus(dayVotes, alivePlayers) {
+  const aliveIds = new Set(alivePlayers.map(p => p.id))
+  const validVotes = Object.fromEntries(
+    Object.entries(dayVotes).filter(([voterId, targetId]) =>
+      aliveIds.has(voterId) && (!targetId || aliveIds.has(targetId)))
+  )
+  const missingIds = alivePlayers.map(p => p.id).filter(id => !(id in validVotes))
+  return { validVotes, missingIds, isComplete: missingIds.length === 0 }
+}
+
+/** Prochain votant n'ayant pas voté, à partir du votant courant (en boucle), ou null. */
+export function nextVoterId(voterIds, missingIds, currentId) {
+  const start = voterIds.indexOf(currentId) + 1
+  const ordered = [...voterIds.slice(start), ...voterIds.slice(0, start)]
+  return ordered.find(id => missingIds.includes(id)) ?? null
 }

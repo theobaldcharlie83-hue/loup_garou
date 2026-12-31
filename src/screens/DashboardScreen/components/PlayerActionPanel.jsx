@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useGameStore, ROLE_BY_ID, isPlayerWolf } from '../../../store/useGameStore'
 import RoleToken from '../../../components/RoleToken/RoleToken'
 
@@ -10,7 +11,9 @@ export default function PlayerActionPanel({
   selectedPlayer, currentNightStepId, nightSelection, handleNightActionSelect,
   handleEliminate, setCaptain, setSelectedId, onRename, onReveal,
 }) {
-  const { phase, players, wildChildModelId, chienLoupSide, captainId, charmedIds, nightActions } = useGameStore()
+  const { phase, players, wildChildModelId, chienLoupSide, captainId, charmedIds, nightActions, foxPowerLost } = useGameStore()
+  // Élimination directe en 2 temps : un toucher involontaire ne tue plus personne.
+  const [confirmKill, setConfirmKill] = useState(false)
 
   if (!selectedPlayer) return null
 
@@ -32,6 +35,10 @@ export default function PlayerActionPanel({
           })()}
         </div>
       </div>
+
+      {phase === 'preparation' && (
+        <p className="pap-hint">Touchez un autre joueur pour échanger leurs places.</p>
+      )}
 
       <div className="pap-btns">
         {phase === 'preparation' ? (
@@ -63,9 +70,9 @@ export default function PlayerActionPanel({
           <button
             id="btn-eliminate"
             className="pap-btn eliminate"
-            onClick={() => handleEliminate(selectedPlayer.id)}
+            onClick={() => confirmKill ? handleEliminate(selectedPlayer.id) : setConfirmKill(true)}
           >
-            💀 Éliminer
+            💀 {confirmKill ? "Confirmer l'élimination ?" : 'Éliminer'}
           </button>
         ) : (
           /* ACTIONS DE NUIT (CONTEXTUELLES) */
@@ -123,7 +130,7 @@ export default function PlayerActionPanel({
                 🌿 Ce joueur sera mon modèle
               </button>
             )}
-            {currentNightStepId === 'renard' && selectedPlayer.isAlive && selectedPlayer.roleId !== 'renard' && nightSelection.length === 0 && (
+            {currentNightStepId === 'renard' && selectedPlayer.isAlive && selectedPlayer.roleId !== 'renard' && nightSelection.length === 0 && !foxPowerLost && (
               <button className="pap-btn see" onClick={() => handleNightActionSelect()}>
                 🦊 Analyser ce groupe
               </button>

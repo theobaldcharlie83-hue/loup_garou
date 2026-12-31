@@ -17,7 +17,7 @@ const VICTORY_TITLE = {
 }
 
 /** Écran de fin de partie : annonce le camp vainqueur et liste les survivants. */
-export default function VictoryOverlay({ winner, players, wildChildModelId, chienLoupSide, onReset }) {
+export default function VictoryOverlay({ winner, players, wildChildModelId, chienLoupSide, onReset, onUndo }) {
   if (!winner) return null
 
   const survivors = players.filter(p => p.isAlive)
@@ -53,6 +53,9 @@ export default function VictoryOverlay({ winner, players, wildChildModelId, chie
         <button className="btn-ink victory-cta" onClick={onReset}>
           Nouvelle partie
         </button>
+        {onUndo && (
+          <button className="btn-ghost victory-undo" onClick={onUndo}>↩ Annuler la dernière action</button>
+        )}
       </div>
     </div>
   )

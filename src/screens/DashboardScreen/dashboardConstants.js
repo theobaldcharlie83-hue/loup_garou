@@ -40,7 +40,7 @@ export const NIGHT_ORDER = [
 
 export const getGuidanceMessage = (phase, currentNightStepId, hasChasseurPending, hasSuccessionPending, isVoting, tribunalLocked) => {
   if (phase === 'preparation') {
-    return "Placez les joueurs comme autour de la table : touchez un joueur puis un autre pour échanger leurs places. Désignez ensuite le Capitaine et lancez la première nuit.";
+    return "Placez les joueurs comme autour de la table, désignez le Capitaine, puis lancez la première nuit.";
   }
   if (hasChasseurPending) {
     return "Le Chasseur a été éliminé ! Attendez qu'il désigne sa cible et tire son dernier coup de fusil.";
@@ -50,10 +50,10 @@ export const getGuidanceMessage = (phase, currentNightStepId, hasChasseurPending
   }
   if (phase === 'day') {
     if (tribunalLocked) {
-      return "Le condamné a été exécuté. Le village s'endort pour une nouvelle nuit.";
+      return "Le verdict est rendu. Le village s'endort pour une nouvelle nuit.";
     }
     if (isVoting) {
-      return "Le Tribunal est ouvert. Enregistrez les votes des joueurs humains, faites voter les doudous si besoin, puis appliquez la sentence.";
+      return "Le Tribunal est ouvert. Touchez le nom désigné par chaque joueur, faites voter les doudous, puis appliquez la sentence.";
     }
     return "Laissez les villageois débattre librement des événements de la nuit dernière, puis ouvrez le tribunal pour voter.";
   }
