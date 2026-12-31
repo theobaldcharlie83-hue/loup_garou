@@ -282,6 +282,46 @@ describe('save / load (T4.1, T4.2)', () => {
   })
 })
 
+describe('suppression des parties', () => {
+  let store
+  const get = () => useGameStore.getState()
+  beforeEach(() => {
+    store = {}
+    globalThis.localStorage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = v },
+      removeItem: (k) => { delete store[k] },
+    }
+  })
+
+  it('supprimer la dernière sauvegarde efface aussi la copie de l’ancien format', () => {
+    store.loup_garou_saved_games = JSON.stringify([{ id: 1, name: 'x', timestamp: 1, state: {} }])
+    store.loup_garou_saved_game = JSON.stringify({ players: [] }) // sans activeSaveId
+    get().deleteSavedGameFromLocalStorage(1)
+    expect(store.loup_garou_saved_game).toBeUndefined()
+  })
+
+  it('supprimer une sauvegarde laisse les autres', () => {
+    store.loup_garou_saved_games = JSON.stringify([{ id: 1, state: {} }, { id: 2, state: {} }])
+    get().deleteSavedGameFromLocalStorage(1)
+    expect(JSON.parse(store.loup_garou_saved_games).map((s) => s.id)).toEqual([2])
+  })
+
+  it('tout supprimer efface toutes les sauvegardes', () => {
+    store.loup_garou_saved_games = '[{"id":1}]'
+    store.loup_garou_saved_game = '{}'
+    get().deleteAllSavedGames()
+    expect(store.loup_garou_saved_games).toBeUndefined()
+    expect(store.loup_garou_saved_game).toBeUndefined()
+  })
+
+  it('abandonner la partie en cours garde les joueurs préparés', () => {
+    setupScenario({ phase: 'day', activeSaveId: 5, players: [makePlayer('a', 'villageois')], humanCount: 1, humanNames: ['Léa'], roleSelection: { villageois: 1 } })
+    get().discardCurrentGame()
+    expect(get()).toMatchObject({ phase: 'setup', activeSaveId: null, players: [], humanCount: 1, humanNames: ['Léa'], roleSelection: { villageois: 1 } })
+  })
+})
+
 /* ─── T2.2 — Ancien soigné par la Sorcière ─────────────────── */
 describe('commitWitchLife — Ancien (T2.2)', () => {
   const alive = (id) => useGameStore.getState().players.find((p) => p.id === id)?.isAlive

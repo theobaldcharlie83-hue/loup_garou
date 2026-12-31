@@ -1062,6 +1062,9 @@ export const useGameStore = create(persist((set, get) => ({
         let saves = JSON.parse(savesStr);
         saves = saves.filter(s => s.id !== id);
         localStorage.setItem('loup_garou_saved_games', JSON.stringify(saves));
+        // Plus aucune partie : la copie de l'ancien format doit partir aussi, sinon
+        // l'accueil la « récupère » et la partie supprimée réapparaît.
+        if (saves.length === 0) localStorage.removeItem('loup_garou_saved_game');
       }
 
       const legacySave = localStorage.getItem('loup_garou_saved_game');
@@ -1076,7 +1079,22 @@ export const useGameStore = create(persist((set, get) => ({
     }
   },
 
+  deleteAllSavedGames: () => {
+    try {
+      localStorage.removeItem('loup_garou_saved_games');
+      localStorage.removeItem('loup_garou_saved_game');
+    } catch (e) {
+      console.error("Failed to delete saved games:", e);
+    }
+  },
+
   /* ── Reset ──────────────────────────────────────────────────── */
+  // Abandonne la partie en cours en gardant la préparation (joueurs, noms, rôles).
+  discardCurrentGame: () => {
+    const { humanCount, plushCount, humanNames, plushNames, roleSelection } = get()
+    set({ ...initialState, humanCount, plushCount, humanNames, plushNames, roleSelection })
+  },
+
   resetGame: () => {
     set(initialState);
   },

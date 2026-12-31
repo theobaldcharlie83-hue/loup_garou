@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGameStore, ROLE_CATALOG, DEFAULT_PLUSH_NAMES } from '../../store/useGameStore'
 import NameField from './NameField'
@@ -25,7 +25,8 @@ export default function SetupScreen() {
   const navigate = useNavigate()
   const [savedGames, setSavedGames] = useState([])
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false)
-  const [pendingDeleteId, setPendingDeleteId] = useState(null) // suppression en 2 temps
+  const [pendingDeleteId, setPendingDeleteId] = useState(null) // suppression en 2 temps (id, 'current' ou 'all')
+  const armedAtRef = useRef(0)
 
   const {
     humanCount, setHumanCount,
@@ -37,6 +38,8 @@ export default function SetupScreen() {
     isReadyToStart, startGame,
     loadGameFromLocalStorage,
     deleteSavedGameFromLocalStorage,
+    deleteAllSavedGames,
+    discardCurrentGame,
     players,
     phase,
   } = useGameStore()
@@ -113,10 +116,29 @@ export default function SetupScreen() {
     }
   }
 
-  const handleDeleteSave = (id) => {
-    if (pendingDeleteId !== id) { setPendingDeleteId(id); return }
-    deleteSavedGameFromLocalStorage(id)
+  const closeSavesModal = () => {
+    setIsResumeModalOpen(false)
     setPendingDeleteId(null)
+  }
+
+  /* Premier toucher : demande confirmation. Second : supprime. Un double toucher
+     involontaire ne vaut pas confirmation. */
+  const handleDelete = (target) => {
+    if (pendingDeleteId !== target) {
+      armedAtRef.current = Date.now()
+      setPendingDeleteId(target)
+      return
+    }
+    if (Date.now() - armedAtRef.current < 400) return
+
+    if (target === 'all') deleteAllSavedGames()
+    else if (target !== 'current') deleteSavedGameFromLocalStorage(target)
+    if (target === 'all' || target === 'current') discardCurrentGame()
+
+    const nothingLeft = target === 'all'
+      || (target === 'current' ? savedGames.length === 0 : savedGames.length === 1 && !hasActiveGame)
+    if (nothingLeft) closeSavesModal()
+    else setPendingDeleteId(null)
     loadSavedGames()
   }
 
@@ -279,6 +301,16 @@ export default function SetupScreen() {
             </button>
           )}
 
+          {(savedGames.length > 0 || hasActiveGame) && (
+            <button
+              id="btn-supprimer-parties"
+              className="setup-delete-link"
+              onClick={() => setIsResumeModalOpen(true)}
+            >
+              <span aria-hidden="true">🗑️</span> Supprimer d'anciennes parties
+            </button>
+          )}
+
           <button
             id="btn-commencer-chronique"
             className="btn-primary setup-cta"
@@ -405,15 +437,34 @@ export default function SetupScreen() {
 
       {/* ── MODALE SÉLECTEUR DE SAUVEGARDES ── */}
       {isResumeModalOpen && (
-        <div className="setup-modal-overlay" onClick={() => { setIsResumeModalOpen(false); setPendingDeleteId(null) }}>
-          <div className="setup-modal" onClick={e => e.stopPropagation()}>
+        <div className="setup-modal-overlay" onClick={closeSavesModal}>
+          <div className="setup-modal" role="dialog" aria-modal="true" aria-label="Parties sauvegardées" onClick={e => e.stopPropagation()}>
             <div className="setup-modal-header">
               <h2>Parties Sauvegardées</h2>
-              <button className="setup-modal-close" onClick={() => setIsResumeModalOpen(false)}>✖</button>
+              <button className="setup-modal-close" onClick={closeSavesModal} aria-label="Fermer">✖</button>
             </div>
             <div className="setup-modal-body">
+              {hasActiveGame && (
+                <div className="save-item-row">
+                  <div className="save-item-info">
+                    <span className="save-item-name">Partie en cours ({players.length} joueurs)</span>
+                  </div>
+                  <div className="save-item-actions">
+                    <button className="btn-load-save" onClick={() => navigate('/dashboard')}>
+                      Reprendre
+                    </button>
+                    <button
+                      className={`btn-delete-save${pendingDeleteId === 'current' ? ' confirm' : ''}`}
+                      onClick={() => handleDelete('current')}
+                      aria-label={pendingDeleteId === 'current' ? 'Confirmer la suppression' : 'Supprimer la partie en cours'}
+                    >
+                      {pendingDeleteId === 'current' ? 'Confirmer ?' : '🗑️'}
+                    </button>
+                  </div>
+                </div>
+              )}
               {savedGames.length === 0 ? (
-                <p className="no-saves-text">Aucune sauvegarde trouvée.</p>
+                !hasActiveGame && <p className="no-saves-text">Aucune sauvegarde trouvée.</p>
               ) : (
                 savedGames.map((game) => (
                   <div key={game.id} className="save-item-row">
@@ -429,7 +480,7 @@ export default function SetupScreen() {
                       </button>
                       <button
                         className={`btn-delete-save${pendingDeleteId === game.id ? ' confirm' : ''}`}
-                        onClick={() => handleDeleteSave(game.id)}
+                        onClick={() => handleDelete(game.id)}
                         aria-label={pendingDeleteId === game.id ? 'Confirmer la suppression' : 'Supprimer la sauvegarde'}
                       >
                         {pendingDeleteId === game.id ? 'Confirmer ?' : '🗑️'}
@@ -439,6 +490,16 @@ export default function SetupScreen() {
                 ))
               )}
             </div>
+            {(savedGames.length > 0 || hasActiveGame) && (
+              <div className="setup-modal-footer">
+                <button
+                  className={`btn-delete-save${pendingDeleteId === 'all' ? ' confirm' : ''}`}
+                  onClick={() => handleDelete('all')}
+                >
+                  {pendingDeleteId === 'all' ? 'Confirmer : tout effacer définitivement ?' : '🗑️ Tout supprimer'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
