@@ -315,6 +315,26 @@ describe('suppression des parties', () => {
     expect(store.loup_garou_saved_game).toBeUndefined()
   })
 
+  it('une nouvelle partie a sa propre sauvegarde, sans écraser la précédente', () => {
+    const saves = () => JSON.parse(store.loup_garou_saved_games)
+    setupScenario({ humanCount: 1, humanNames: ['Léa'], roleSelection: { villageois: 1 } })
+    get().startGame()
+    get().saveGameToLocalStorage()
+    // Sauvegarde datée d'hier : les identifiants viennent de l'horloge.
+    const old = { ...saves()[0], id: 1 }
+    store.loup_garou_saved_games = JSON.stringify([old])
+    get().loadGameFromLocalStorage(1)
+
+    get().startGame()
+    get().saveGameToLocalStorage()
+    expect(saves()).toHaveLength(2)
+    expect(saves()[0]).toEqual(old)
+
+    // Resauvegarder la même partie met à jour sa sauvegarde, sans doublon.
+    get().saveGameToLocalStorage()
+    expect(saves()).toHaveLength(2)
+  })
+
   it('abandonner la partie en cours garde les joueurs préparés', () => {
     setupScenario({ phase: 'day', activeSaveId: 5, players: [makePlayer('a', 'villageois')], humanCount: 1, humanNames: ['Léa'], roleSelection: { villageois: 1 } })
     get().discardCurrentGame()

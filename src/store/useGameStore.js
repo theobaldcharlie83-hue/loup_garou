@@ -345,13 +345,14 @@ export const useGameStore = create(persist((set, get) => ({
 
     // Repartir de l'état initial pour TOUS les champs de partie (pouvoirs, journal,
     // tribunal, historique...), à l'exception des champs de configuration du Setup
-    // (humanCount, plushCount, noms, sélection de rôles, sauvegarde active) qu'on
-    // conserve tels quels. Ainsi tout nouveau champ ajouté à initialState est
+    // (humanCount, plushCount, noms, sélection de rôles) qu'on conserve tels quels.
+    // La sauvegarde active est oubliée : sinon, sauvegarder la nouvelle partie
+    // écraserait la sauvegarde de la précédente. Ainsi tout nouveau champ ajouté à initialState est
     // automatiquement réinitialisé au démarrage, sans risque d'oubli.
     const {
       humanCount: _humanCount, plushCount: _plushCount,
       humanNames: _humanNames, plushNames: _plushNames,
-      roleSelection: _roleSelection, activeSaveId: _activeSaveId,
+      roleSelection: _roleSelection,
       ...resetFields
     } = initialState
 

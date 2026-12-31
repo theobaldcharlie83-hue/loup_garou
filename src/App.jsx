@@ -5,7 +5,7 @@ import DashboardScreen from './screens/DashboardScreen/DashboardScreen'
 import './App.css'
 
 /* Version affichée en bas à droite : à changer ici à chaque nouvelle version */
-const APP_VERSION = '3.1'
+const APP_VERSION = '3.2'
 
 export default function App() {
   return (
