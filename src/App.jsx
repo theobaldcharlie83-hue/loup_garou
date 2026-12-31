@@ -4,6 +4,9 @@ import DashboardScreen from './screens/DashboardScreen/DashboardScreen'
 
 import './App.css'
 
+/* Version affichée en bas à droite : à changer ici à chaque nouvelle version */
+const APP_VERSION = '3.0'
+
 export default function App() {
   return (
     <div className="app-container">
@@ -13,6 +16,7 @@ export default function App() {
 
         <Route path="*"              element={<Navigate to="/" replace />} />
       </Routes>
+      <span className="app-version">Version {APP_VERSION}</span>
     </div>
   )
 }

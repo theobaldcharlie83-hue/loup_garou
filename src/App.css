@@ -1,1 +1,16 @@
 /* App-level layout reset — handled by index.css */
+
+/* Mention de version : discrète, sous les modales, et transparente aux touchers */
+.app-version {
+  position: fixed;
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  z-index: 500;
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--color-on-surface-variant);
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+}
