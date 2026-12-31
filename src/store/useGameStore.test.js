@@ -430,3 +430,22 @@ describe('Chevalier — mort du loup contaminé', () => {
     expect(get().chevalierContaminatedWolfId).toBeNull()
   })
 })
+
+/* ─── Échange de rôle en préparation ───────────────────────── */
+describe('swapRoleSwap — peluches', () => {
+  it('une peluche échange son rôle avec un humain ou une autre peluche', () => {
+    setupScenario({
+      phase: 'preparation',
+      players: [
+        makePlayer('h', 'voyante'),
+        makePlayer('p1', 'villageois', { isPlush: true }),
+        makePlayer('p2', 'loup-simple', { isPlush: true }),
+      ],
+    })
+    const roles = () => useGameStore.getState().players.map((p) => p.roleId)
+    useGameStore.getState().swapRoleSwap('p1', 'loup-simple')
+    expect(roles()).toEqual(['voyante', 'loup-simple', 'villageois'])
+    useGameStore.getState().swapRoleSwap('p1', 'voyante')
+    expect(roles()).toEqual(['loup-simple', 'voyante', 'villageois'])
+  })
+})

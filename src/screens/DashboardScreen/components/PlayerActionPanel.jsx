@@ -43,23 +43,21 @@ export default function PlayerActionPanel({
       <div className="pap-btns">
         {phase === 'preparation' ? (
           <>
-            {!selectedPlayer.isPlush && (
-              <select
-                className="pap-select"
-                onChange={(e) => {
-                  if (e.target.value) {
-                    useGameStore.getState().swapRoleSwap(selectedPlayer.id, e.target.value);
-                    setSelectedId(null);
-                  }
-                }}
-                value=""
-              >
-                <option value="" disabled>-- Changer son rôle --</option>
-                {Array.from(new Set(players.filter(p => p.id !== selectedPlayer.id).map(p => p.roleId))).map(rid => (
-                  <option key={rid} value={rid}>{ROLE_BY_ID[rid]?.name ?? rid}</option>
-                ))}
-              </select>
-            )}
+            <select
+              className="pap-select"
+              onChange={(e) => {
+                if (e.target.value) {
+                  useGameStore.getState().swapRoleSwap(selectedPlayer.id, e.target.value);
+                  setSelectedId(null);
+                }
+              }}
+              value=""
+            >
+              <option value="" disabled>-- Changer son rôle --</option>
+              {Array.from(new Set(players.filter(p => p.id !== selectedPlayer.id).map(p => p.roleId))).map(rid => (
+                <option key={rid} value={rid}>{ROLE_BY_ID[rid]?.name ?? rid}</option>
+              ))}
+            </select>
             {selectedPlayer.isAlive && selectedPlayer.id !== captainId && (
               <button className="pap-btn captain" onClick={() => { useGameStore.getState().saveHistory(); setCaptain(selectedPlayer.id); }}>
                 🎖️  Désigner Capitaine
