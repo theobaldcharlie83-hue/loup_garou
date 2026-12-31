@@ -893,7 +893,9 @@ export const useGameStore = create(persist((set, get) => ({
   },
 
   /* ── Phases ─────────────────────────────────────────────────── */
-  setPhase: (phase) =>
+  setPhase: (phase) => {
+    // Loup contaminé par le Chevalier, à éliminer une fois la nuit tombée.
+    let rustVictimId = null
     set((s) => {
       if (phase === 'night') {
         // Phase de transition depuis Préparation
@@ -919,7 +921,7 @@ export const useGameStore = create(persist((set, get) => ({
           const wolfId = s.chevalierContaminatedWolfId;
           const wolf = s.players.find(p => p.id === wolfId);
           if (wolf && wolf.isAlive) {
-            get().eliminatePlayer(wolfId, 'chevalier-rust');
+            rustVictimId = wolfId;
             revealId = wolfId;
           }
           contaminatedId = null;
@@ -945,7 +947,11 @@ export const useGameStore = create(persist((set, get) => ({
         }
       }
       return { phase }
-    }),
+    })
+    // Après la transition, jamais pendant : l'état renvoyé ci-dessus est calculé à
+    // partir de l'ancienne liste de joueurs et ressuscitait le loup.
+    if (rustVictimId) get().eliminatePlayer(rustVictimId, 'chevalier-rust')
+  },
 
 
 

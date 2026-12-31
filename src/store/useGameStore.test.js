@@ -309,3 +309,64 @@ describe('commitWitchLife — Ancien (T2.2)', () => {
     expect(alive('anc')).toBe(false) // plus de résistance spéciale
   })
 })
+
+/* ─── Chevalier à l'Épée Rouillée ──────────────────────────── */
+describe('Chevalier — mort du loup contaminé', () => {
+  const contaminated = (wolfPatch = {}) => setupScenario({
+    phase: 'day',
+    dayNumber: 2,
+    chevalierContaminatedWolfId: 'loup',
+    chevalierContaminationDay: 2,
+    players: [
+      makePlayer('chevalier', 'chevalier', { isAlive: false }),
+      makePlayer('loup', 'loup-simple', wolfPatch),
+      makePlayer('loup2', 'loup-simple'),
+      makePlayer('v1', 'villageois', { isGroaning: true }),
+      makePlayer('v2', 'villageois'),
+      makePlayer('v3', 'villageois'),
+    ],
+  })
+  const get = () => useGameStore.getState()
+  const player = (id) => get().players.find((p) => p.id === id)
+
+  it('le loup contaminé meurt réellement à la tombée de la nuit suivante', () => {
+    contaminated()
+    get().setPhase('night')
+    expect(player('loup').isAlive).toBe(false)
+    expect(get().journal.some((j) => j.text.includes('loup (Simple Loup-Garou) a été éliminé'))).toBe(true)
+    expect(get()).toMatchObject({ phase: 'night', dayNumber: 3, nightStepIndex: -1, chevalierContaminatedWolfId: null })
+    expect(player('v1').isGroaning).toBe(false)
+  })
+
+  it('reste mort au réveil, avec une seule annonce', () => {
+    contaminated()
+    get().setPhase('night')
+    get().wakeUpVillage()
+    expect(player('loup').isAlive).toBe(false)
+    expect(get().journal.filter((j) => j.text.includes('a succombé à la maladie'))).toHaveLength(1)
+    expect(get().chevalierDeadWolfRevealId).toBeNull()
+  })
+
+  it('déclenche les morts et pouvoirs liés (amoureux, succession du Capitaine)', () => {
+    contaminated({ isCaptain: true })
+    useGameStore.setState({ captainId: 'loup', lovers: ['loup', 'v1'] })
+    get().setPhase('night')
+    expect(player('v1').isAlive).toBe(false)
+    expect(get().pendingInteractions).toMatchObject([{ type: 'succession', playerId: 'loup' }])
+  })
+
+  it('donne la victoire au Village si c’était le dernier loup', () => {
+    contaminated()
+    useGameStore.setState((s) => ({ players: s.players.filter((p) => p.id !== 'loup2') }))
+    get().setPhase('night')
+    expect(get().winner).toBe(winnerOf({ players: [makePlayer('l', 'loup-simple', { isAlive: false }), makePlayer('v', 'villageois')] }))
+    expect(get().winner).toBeTruthy()
+  })
+
+  it('n’annonce rien si le loup contaminé est déjà mort (exécuté au tribunal)', () => {
+    contaminated({ isAlive: false })
+    get().setPhase('night')
+    expect(get().chevalierDeadWolfRevealId).toBeNull()
+    expect(get().chevalierContaminatedWolfId).toBeNull()
+  })
+})

@@ -28,6 +28,22 @@ import './DashboardTheme.css'
 /* En dessous, les deux panneaux latéraux ouverts ne laissent plus assez de place au cercle */
 const NARROW_SCREEN_PX = 1000
 
+/* État replié des panneaux latéraux, propre à l'appareil (hors sauvegarde de partie) */
+const PANELS_KEY = 'loup_garou_panels'
+function loadPanels() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PANELS_KEY))
+    if (saved) return { left: !!saved.left, right: !!saved.right }
+  } catch { /* stockage indisponible ou illisible */ }
+  const collapsed = window.innerWidth < NARROW_SCREEN_PX
+  return { left: collapsed, right: collapsed }
+}
+function savePanels(panels) {
+  try {
+    localStorage.setItem(PANELS_KEY, JSON.stringify(panels))
+  } catch { /* stockage indisponible */ }
+}
+
 export default function DashboardScreen() {
   const navigate  = useNavigate()
   const {
@@ -75,8 +91,8 @@ export default function DashboardScreen() {
   const [showBearModal, setShowBearModal] = useState(false)        // Modale d'alerte pour le grognement de l'ours
   const [hasShownBearGrowl, setHasShownBearGrowl] = useState(false) // Pour ne l'afficher qu'une fois par jour
   const [showRules, setShowRules] = useState(false)               // Contrôle de la modale des règles
-  const [leftCollapsed, setLeftCollapsed] = useState(false)
-  const [rightCollapsed, setRightCollapsed] = useState(false)
+  const [leftCollapsed, setLeftCollapsed] = useState(() => loadPanels().left)
+  const [rightCollapsed, setRightCollapsed] = useState(() => loadPanels().right)
   
   // Modal QA
   const [qaModalPlushId, setQaModalPlushId] = useState(null)
@@ -156,17 +172,12 @@ export default function DashboardScreen() {
     return () => clearTimeout(timer);
   }, [phase, dayNumber]);
 
-  /* ── Repli automatique des sidebars la nuit ────────────────────
-     La nuit, le MJ n'a besoin que de l'étape en cours et du cercle ;
-     on replie le Grimoire et la Chronique pour dégager l'écran. De même sur
-     un écran étroit, où ils écrasaient le cercle des joueurs. Le MJ
-     peut les rouvrir manuellement sans que cet effet ne les referme
-     (il ne se redéclenche qu'au changement de phase, pas au toggle). */
+  /* ── Panneaux latéraux ─────────────────────────────────────────
+     Seul le MJ les ouvre ou les ferme : son choix tient d'une phase à l'autre
+     (ils se rouvraient à chaque lever du jour) et d'une partie à l'autre. */
   useEffect(() => {
-    const collapsed = phase === 'night' || window.innerWidth < NARROW_SCREEN_PX
-    setLeftCollapsed(collapsed)
-    setRightCollapsed(collapsed)
-  }, [phase]);
+    savePanels({ left: leftCollapsed, right: rightCollapsed })
+  }, [leftCollapsed, rightCollapsed]);
 
   /* ── Renommage (boîte de dialogue unique, pensée pour la tablette) ── */
   const openRename = (player) => setRenamingId(player.id)
